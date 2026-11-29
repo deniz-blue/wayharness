@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use atspi::{
     proxy::{
         accessible::{AccessibleProxy, ObjectRefExt},
@@ -6,9 +8,11 @@ use atspi::{
 };
 use zbus::{Connection, fdo::DBusProxy};
 
+const CALL_TIMEOUT: Duration = Duration::from_secs(5);
+
 async fn connect(address: &str) -> Result<Connection, String> {
     let builder = zbus::connection::Builder::address(address).map_err(|e| format!("{address}: {e}"))?;
-    builder.build().await.map_err(|e| format!("{address}: {e}"))
+    builder.method_timeout(CALL_TIMEOUT).build().await.map_err(|e| format!("{address}: {e}"))
 }
 
 pub fn enable_toolkit_support(session_bus: &str) -> Result<(), String> {
@@ -26,6 +30,10 @@ pub async fn connect_accessibility_bus(session_bus: &str) -> Result<Connection, 
     connect(&address).await
 }
 
+fn no_answer(pid: u32) -> String {
+    format!("process {pid} does not answer on the accessibility bus")
+}
+
 pub async fn find_application(bus: &Connection, pid: u32) -> Result<AccessibleProxy<'_>, String> {
     let registry = AccessibleProxy::builder(bus)
         .destination("org.a11y.atspi.Registry")
@@ -38,7 +46,9 @@ pub async fn find_application(bus: &Connection, pid: u32) -> Result<AccessiblePr
     for application in registry.get_children().await.map_err(|e| e.to_string())? {
         let Some(name) = application.name() else { continue };
         if owners.get_connection_unix_process_id(name.clone().into()).await == Ok(pid) {
-            return application.into_accessible_proxy(bus).await.map_err(|e| e.to_string());
+            let application = application.into_accessible_proxy(bus).await.map_err(|_| no_answer(pid))?;
+            application.get_role().await.map_err(|_| no_answer(pid))?;
+            return Ok(application);
         }
     }
     Err(format!("no accessible application for process {pid}"))

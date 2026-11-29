@@ -27,6 +27,7 @@ A headless Wayland compositor for tests and agents. Run a GUI app in it, then li
 ## Input
 
 - Coordinates are window-relative (X, Y from the window's top left), one seat per server
+- A window gets keyboard focus when it first shows and whenever `key` or `type` targets it; the focused window is the active one
 - `wayharness move-pointer ID X Y`
 - `wayharness click ID X Y [--button left|right|middle]`
 - `wayharness scroll ID X Y DX DY`: positive DY scrolls down
@@ -47,12 +48,14 @@ A headless Wayland compositor for tests and agents. Run a GUI app in it, then li
 - `wayharness accessibility-focus ID PATH`
 - Tested with Qt 6 and GTK 4 apps; they register themselves, the server only switches toolkit accessibility on
 - What a node reports (names, extents, supported actions) is up to the toolkit; GTK 4 has no focus action
+- GTK 4 (4.24) measures each node from its parent's content box, so its extents are short by the padding of every ancestor
+- A command fails if the app does not answer within 5 seconds
 
 ## Limits
 
 - CPU renderer only; clients must use `wl_shm` buffers (no dmabuf, no GPU)
 - One fixed output, set at launch
-- `xdg-shell` windows only; popups are not rendered or listed
+- `xdg-shell` windows only; popups are configured but not rendered or listed
 - Screenshots are of one window, not the whole output
 - No clipboard or drag and drop; the data device exists so GTK 4 starts
 - Linux only

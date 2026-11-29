@@ -96,7 +96,7 @@ pub fn type_text(state: &mut State, id: u32, text: &str) -> Result<(), String> {
     Ok(())
 }
 
-fn focus_keyboard(state: &mut State, id: u32) -> Result<(), String> {
+pub fn focus_keyboard(state: &mut State, id: u32) -> Result<(), String> {
     let surface = state.find(id).ok_or(format!("no window {id}"))?.window.toplevel().unwrap().wl_surface().clone();
     let keyboard = state.input.keyboard.clone();
     keyboard.set_focus(state, Some(surface), SERIAL_COUNTER.next_serial());
