@@ -5,17 +5,25 @@ A headless Wayland compositor for tests and agents. Run a GUI app in it, then li
 ## Install
 
 - `cargo install --git https://github.com/deniz-blue/wayharness`
-- Build needs `pixman` and `libxkbcommon` development files
+- Build needs `pixman`, `libxkbcommon` and `libgbm` development files
+- GPU rendering needs EGL and a render node in `/dev/dri` at run time
 - Accessibility needs `dbus-daemon` and `at-spi2-core` at run time; without them everything else still works
 
 ## Start
 
-- `wayharness serve [--size WxH]`: start a compositor on a free `wayharness-N` (size default 1280x720), stop it with Ctrl-C
-  - `{"display":"wayharness-0","control":"/run/user/1000/wayharness-0.ctl","session_bus":"unix:path=/run/user/1000/wayharness-0.d/bus"}`
+- `wayharness serve [--size WxH] [--renderer auto|gpu|cpu]`: start a compositor on a free `wayharness-N` (size default 1280x720), stop it with Ctrl-C
+  - `{"display":"wayharness-0","control":"/run/user/1000/wayharness-0.ctl","session_bus":"unix:path=/run/user/1000/wayharness-0.d/bus","renderer":"gpu"}`
   - Start a client with `WAYLAND_DISPLAY=wayharness-0 DBUS_SESSION_BUS_ADDRESS=<session_bus> CLIENT`
-- `wayharness run [--size WxH] -- CMD…`: start one, run CMD with `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS` and `WAYHARNESS` set, stop it when CMD exits, exit with CMD's status
+- `wayharness run [--size WxH] [--renderer auto|gpu|cpu] -- CMD…`: start one, run CMD with `WAYLAND_DISPLAY`, `DBUS_SESSION_BUS_ADDRESS` and `WAYHARNESS` set, stop it when CMD exits, exit with CMD's status
 - Every command below needs `--display NAME` or `WAYHARNESS=NAME`; `serve` also takes them to pick the name
 - Errors go to stderr with a nonzero exit
+
+## Renderer
+
+- `--renderer auto` (default): GPU when a render node opens and EGL works, CPU otherwise
+- `--renderer gpu`: composite and screenshot on the GPU, clients may hand over dmabufs (`zwp_linux_dmabuf_v1`); fails when there is no usable GPU
+- `--renderer cpu`: pixman, clients must use `wl_shm` buffers; GL clients fall back to software rendering
+- `WAYHARNESS_RENDERER` sets the default
 
 ## Windows
 
@@ -53,7 +61,7 @@ A headless Wayland compositor for tests and agents. Run a GUI app in it, then li
 
 ## Limits
 
-- CPU renderer only; clients must use `wl_shm` buffers (no dmabuf, no GPU)
+- No `wl_drm`; GPU clients need `zwp_linux_dmabuf_v1`
 - One fixed output, set at launch
 - `xdg-shell` windows only; popups are configured but not rendered or listed
 - Screenshots are of one window, not the whole output
@@ -63,3 +71,5 @@ A headless Wayland compositor for tests and agents. Run a GUI app in it, then li
 ## Tests
 
 - `cargo test`
+- `WAYHARNESS_RENDERER=gpu cargo test` or `=cpu` runs everything on one renderer
+- GPU tests need a render node, `eglinfo`, `es2gears_wayland` and `vkcube`; they are skipped without them

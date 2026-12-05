@@ -11,6 +11,7 @@ categories = ["development-tools::testing", "command-line-utilities"]
 
 [dependencies]
 libc = "0.2"
+libloading = "0.8"
 clap = { version = "4", features = ["derive", "env"] }
 pixman = "0.2.1"
 png = "0.17"
@@ -23,7 +24,7 @@ zbus = "5"
 [dependencies.smithay]
 version = "0.7.0"
 default-features = false
-features = ["wayland_frontend", "desktop", "renderer_pixman"]
+features = ["wayland_frontend", "desktop", "renderer_pixman", "renderer_gl", "backend_gbm"]
 
 [dev-dependencies]
 wayland-client = "0.31"

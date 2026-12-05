@@ -2,11 +2,14 @@ use std::{process::{Command, ExitCode}, sync::mpsc, thread};
 
 use smithay::reexports::calloop::LoopSignal;
 
-use crate::serve::{Endpoints, Server};
+use crate::{
+    cli::Launch,
+    serve::{Endpoints, Server},
+};
 
-pub fn run(display: Option<String>, size: (i32, i32), command: &[String]) -> Result<ExitCode, String> {
+pub fn run(display: Option<String>, launch: Launch, command: &[String]) -> Result<ExitCode, String> {
     let (sender, receiver) = mpsc::channel::<Result<(Endpoints, LoopSignal), String>>();
-    let server = thread::spawn(move || match Server::start(display, size) {
+    let server = thread::spawn(move || match Server::start(display, launch) {
         Ok(server) => {
             sender.send(Ok((server.endpoints.clone(), server.signal()))).ok();
             server.run().map_err(|e| eprintln!("{e}")).ok();

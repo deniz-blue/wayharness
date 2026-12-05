@@ -1,9 +1,13 @@
 use std::time::Instant;
 
-use crate::input::{self, Input};
+use crate::{
+    dmabuf,
+    input::{self, Input},
+    render::Renderer,
+};
 
 use smithay::{
-    backend::renderer::{pixman::PixmanRenderer, utils::with_renderer_surface_state},
+    backend::renderer::utils::with_renderer_surface_state,
     delegate_compositor, delegate_data_device, delegate_output, delegate_seat, delegate_shm, delegate_xdg_decoration,
     delegate_xdg_shell,
     desktop::Window,
@@ -23,6 +27,7 @@ use smithay::{
         compositor::{
             CompositorClientState, CompositorHandler, CompositorState, get_parent, with_states,
         },
+        dmabuf::DmabufState,
         output::{OutputHandler, OutputManagerState},
         shell::xdg::{
             PopupSurface, PositionerState, ToplevelSurface, XdgShellHandler, XdgShellState,
@@ -49,12 +54,13 @@ pub struct State {
     pub compositor_state: CompositorState,
     pub xdg_shell_state: XdgShellState,
     pub shm_state: ShmState,
+    pub dmabuf_state: DmabufState,
     pub data_device_state: DataDeviceState,
     pub seat_state: SeatState<State>,
     pub input: Input,
     pub toplevels: Vec<Toplevel>,
     pub next_id: u32,
-    pub renderer: PixmanRenderer,
+    pub renderer: Renderer,
 }
 
 #[derive(Default)]
@@ -68,7 +74,7 @@ impl ClientData for ClientState {
 }
 
 impl State {
-    pub fn new(display: &DisplayHandle, size: (i32, i32)) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn new(display: &DisplayHandle, size: (i32, i32), renderer: Renderer) -> Result<Self, Box<dyn std::error::Error>> {
         create_output(display, size);
         OutputManagerState::new_with_xdg_output::<State>(display);
         XdgDecorationState::new::<State>(display);
@@ -80,12 +86,13 @@ impl State {
             compositor_state: CompositorState::new::<State>(display),
             xdg_shell_state: XdgShellState::new::<State>(display),
             shm_state: ShmState::new::<State>(display, vec![]),
+            dmabuf_state: dmabuf::advertise(display, &renderer)?,
             data_device_state: DataDeviceState::new::<State>(display),
             seat_state,
             input: Input::new(&mut seat)?,
             toplevels: Vec::new(),
             next_id: 1,
-            renderer: PixmanRenderer::new()?,
+            renderer,
         })
     }
 

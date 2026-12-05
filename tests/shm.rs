@@ -32,6 +32,9 @@ fn screenshots_window() {
     let window = compositor.screenshot(1);
     assert_eq!((window.width, window.height), (64, 48));
     assert_eq!(window.pixel(32, 24), COLOUR);
+    assert_eq!(window.pixel(0, 0), [0xff; 3]);
+    assert_eq!(window.pixel(63, 0), COLOUR);
+    assert_eq!(window.pixel(0, 47), COLOUR);
 }
 
 #[test]

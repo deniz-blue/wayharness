@@ -1,6 +1,6 @@
 use clap::{Args, Parser, Subcommand};
 
-use crate::{accessibility, protocol::Request};
+use crate::{accessibility, protocol::Request, render::RendererChoice};
 
 #[derive(Parser)]
 pub struct Cli {
@@ -25,10 +25,12 @@ pub enum Command {
     Accessibility(accessibility::Command),
 }
 
-#[derive(Args)]
+#[derive(Args, Clone, Copy)]
 pub struct Launch {
     #[arg(long, default_value = "1280x720", value_parser = parse_size)]
     pub size: (i32, i32),
+    #[arg(long, value_enum, env = "WAYHARNESS_RENDERER", default_value_t = RendererChoice::Auto)]
+    pub renderer: RendererChoice,
 }
 
 fn parse_size(text: &str) -> Result<(i32, i32), String> {

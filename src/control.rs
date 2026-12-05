@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 use smithay::{reexports::wayland_server::Resource, utils::Size};
 
 use crate::{
-    input, render,
+    input,
     protocol::{Reply, Request, Window},
     state::{State, Toplevel, toplevel_strings},
 };
@@ -81,7 +81,9 @@ fn resize_window(state: &State, id: u32, width: i32, height: i32) -> Result<(), 
 }
 
 fn screenshot(state: &mut State, id: u32, path: &Path) -> Result<(), String> {
-    let image = render::render(state, id)?;
+    let State { toplevels, renderer, .. } = state;
+    let toplevel = toplevels.iter().find(|toplevel| toplevel.id == id).ok_or(format!("no window {id}"))?;
+    let image = renderer.screenshot(&toplevel.window)?;
     let file = File::create(path).map_err(|e| format!("{}: {e}", path.display()))?;
     let mut encoder = png::Encoder::new(BufWriter::new(file), image.width, image.height);
     encoder.set_color(png::ColorType::Rgba);

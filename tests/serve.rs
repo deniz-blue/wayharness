@@ -21,6 +21,12 @@ fn serve_without_a_name_picks_free_displays() {
 }
 
 #[test]
+fn serve_reports_the_cpu_renderer() {
+    let compositor = Compositor::spawn(&["serve", "--renderer", "cpu"], None);
+    assert_eq!(compositor.endpoints["renderer"], "cpu");
+}
+
+#[test]
 fn display_flag_names_the_server() {
     let name = format!("wh-test-flag-{}", std::process::id());
     let compositor = Compositor::spawn(&["--display", &name, "serve"], None);

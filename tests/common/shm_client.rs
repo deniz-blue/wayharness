@@ -28,6 +28,8 @@ use wayland_protocols::xdg::shell::client::{
     xdg_wm_base::{self, XdgWmBase},
 };
 
+pub const MARKER_SIZE: i32 = 8;
+
 struct Client {
     surface: WlSurface,
     shm: WlShm,
@@ -76,7 +78,10 @@ impl Client {
     fn draw(&self, qh: &QueueHandle<Self>) {
         let (width, height) = self.size;
         let [r, g, b] = self.colour;
-        let pixels: Vec<u8> = (0..width * height).flat_map(|_| [b, g, r, 0xff]).collect();
+        let pixels: Vec<u8> = (0..height)
+            .flat_map(|y| (0..width).map(move |x| (x, y)))
+            .flat_map(|(x, y)| if x < MARKER_SIZE && y < MARKER_SIZE { [0xff; 4] } else { [b, g, r, 0xff] })
+            .collect();
         let mut file = tempfile_in_runtime_dir();
         file.write_all(&pixels).unwrap();
         let pool = self.shm.create_pool(file.as_fd(), pixels.len() as i32, qh, ());

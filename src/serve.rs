@@ -15,7 +15,9 @@ use smithay::{
 };
 
 use crate::{
+    cli::Launch,
     control, frame,
+    render::{Renderer, RendererKind},
     session_bus::SessionBus,
     state::{ClientState, State},
 };
@@ -27,6 +29,7 @@ pub struct Endpoints {
     pub display: String,
     pub control: PathBuf,
     pub session_bus: Option<String>,
+    pub renderer: RendererKind,
 }
 
 pub struct Server {
@@ -36,23 +39,26 @@ pub struct Server {
     _session_bus: Option<SessionBus>,
 }
 
-pub fn print_and_serve(display: Option<String>, size: (i32, i32)) -> Result<(), String> {
-    let server = Server::start(display, size).map_err(|e| e.to_string())?;
+pub fn print_and_serve(display: Option<String>, launch: Launch) -> Result<(), String> {
+    let server = Server::start(display, launch).map_err(|e| e.to_string())?;
     println!("{}", serde_json::to_string(&server.endpoints).map_err(|e| e.to_string())?);
     server.run().map_err(|e| e.to_string())
 }
 
 impl Server {
-    pub fn start(display: Option<String>, size: (i32, i32)) -> Result<Self, Box<dyn std::error::Error>> {
+    pub fn start(display: Option<String>, launch: Launch) -> Result<Self, Box<dyn std::error::Error>> {
         let event_loop: EventLoop<State> = EventLoop::try_new()?;
         let wayland_display: Display<State> = Display::new()?;
-        let state = State::new(&wayland_display.handle(), size)?;
+        let renderer = Renderer::open(launch.renderer)?;
+        let renderer_kind = renderer.kind();
+        let state = State::new(&wayland_display.handle(), launch.size, renderer)?;
         let (socket, name) = listen(display.as_deref())?;
         let session_bus = SessionBus::start(&name).map_err(|e| eprintln!("accessibility unavailable: {e}")).ok();
         let endpoints = Endpoints {
             control: control::socket_path(&name),
             session_bus: session_bus.as_ref().map(|bus| bus.address.clone()),
             display: name,
+            renderer: renderer_kind,
         };
         let handle = event_loop.handle();
         handle.insert_source(socket, |stream, _, state| {
@@ -118,6 +124,7 @@ fn insert_control(handle: &LoopHandle<'static, State>, path: &PathBuf) -> Result
 
 fn insert_frame_timer(handle: &LoopHandle<'static, State>) -> Result<(), Box<dyn std::error::Error>> {
     handle.insert_source(Timer::from_duration(FRAME_INTERVAL), |_, _, state| {
+        state.renderer.cleanup_texture_cache().map_err(|e| eprintln!("{e}")).ok();
         let time = state.now_ms();
         for toplevel in &state.toplevels {
             frame::send_frame_callbacks(toplevel.window.toplevel().unwrap().wl_surface(), time);
