@@ -36,7 +36,7 @@ pub struct Server {
     event_loop: EventLoop<'static, State>,
     state: State,
     pub endpoints: Endpoints,
-    _session_bus: Option<SessionBus>,
+    session_bus: Option<SessionBus>,
 }
 
 pub fn print_and_serve(display: Option<String>, launch: Launch) -> Result<(), String> {
@@ -68,7 +68,7 @@ impl Server {
         insert_control(&handle, &endpoints.control)?;
         insert_frame_timer(&handle)?;
         insert_shutdown(&handle, event_loop.get_signal())?;
-        Ok(Self { event_loop, state, endpoints, _session_bus: session_bus })
+        Ok(Self { event_loop, state, endpoints, session_bus })
     }
 
     pub fn signal(&self) -> LoopSignal {
@@ -85,6 +85,7 @@ impl Server {
 
 impl Drop for Server {
     fn drop(&mut self) {
+        self.session_bus.take();
         std::fs::remove_file(&self.endpoints.control).ok();
     }
 }

@@ -33,25 +33,28 @@ fn display_flag_names_the_server() {
     assert_eq!(compositor.name, name);
 }
 
+fn run_command(args: &[&str]) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_wayharness"));
+    command.arg("run").args(args).env_remove("WAYHARNESS").env_remove("WAYLAND_DISPLAY");
+    command
+}
+
 fn run(args: &[&str]) -> std::process::Output {
-    Command::new(env!("CARGO_BIN_EXE_wayharness"))
-        .arg("run")
-        .args(args)
-        .env_remove("WAYHARNESS")
-        .env_remove("WAYLAND_DISPLAY")
-        .output()
-        .unwrap()
+    run_command(args).output().unwrap()
 }
 
 #[test]
 fn run_sets_display_and_cleans_up() {
-    let output = run(&["--", "sh", "-c", "printf %s \"$WAYLAND_DISPLAY\""]);
+    let private_dir = std::env::temp_dir().join(format!("wh-test-run-{}", std::process::id()));
+    std::fs::create_dir(&private_dir).unwrap();
+    let output = run_command(&["--", "sh", "-c", "printf %s \"$WAYLAND_DISPLAY\""])
+        .env("XDG_RUNTIME_DIR", &private_dir)
+        .output()
+        .unwrap();
     assert!(output.status.success());
     let display = String::from_utf8(output.stdout).unwrap();
     assert!(display.starts_with("wayharness-"), "{display}");
-    for suffix in ["", ".lock", ".ctl", ".d"] {
-        assert!(!runtime_dir().join(format!("{display}{suffix}")).exists());
-    }
+    std::fs::remove_dir(&private_dir).expect("run left files in its runtime directory");
 }
 
 #[test]
