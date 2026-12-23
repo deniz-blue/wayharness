@@ -12,6 +12,15 @@ pub mod shm_client;
 
 static COUNTER: AtomicU32 = AtomicU32::new(0);
 
+pub fn installed(program: &str) -> bool {
+    let found = std::env::var_os("PATH")
+        .is_some_and(|paths| std::env::split_paths(&paths).any(|dir| dir.join(program).is_file()));
+    if !found {
+        eprintln!("skipped: {program} is not installed");
+    }
+    found
+}
+
 pub struct Compositor {
     child: Child,
     pub name: String,

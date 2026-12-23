@@ -73,3 +73,4 @@ A headless Wayland compositor for tests and agents. Run a GUI app in it, then li
 - `cargo test`
 - `WAYHARNESS_RENDERER=gpu cargo test` or `=cpu` runs everything on one renderer
 - GPU tests need a render node, `eglinfo`, `es2gears_wayland` and `vkcube`; they are skipped without them
+- Accessibility tests need `zenity` (GTK 4); they are skipped without it

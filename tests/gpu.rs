@@ -1,8 +1,6 @@
 mod common;
 
-use std::path::Path;
-
-use common::{Compositor, Screenshot};
+use common::{Compositor, Screenshot, installed};
 
 const RED: usize = 0;
 const GREEN: usize = 1;
@@ -16,17 +14,12 @@ fn has_render_node() -> bool {
         .any(|entry| entry.file_name().to_string_lossy().starts_with("renderD"))
 }
 
-fn installed(tool: &str) -> bool {
-    std::env::var_os("PATH").is_some_and(|path| std::env::split_paths(&path).any(|dir| Path::new(&dir).join(tool).is_file()))
-}
-
 fn skipped(tools: &[&str]) -> bool {
     if !has_render_node() {
         eprintln!("skipped: no render node");
         return true;
     }
-    let missing = tools.iter().find(|tool| !installed(tool));
-    missing.inspect(|tool| eprintln!("skipped: {tool} is not installed")).is_some()
+    !tools.iter().all(|tool| installed(tool))
 }
 
 fn centre_of(screenshot: &Screenshot, channel: usize) -> Option<(u32, u32)> {
